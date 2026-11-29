@@ -9,9 +9,11 @@ use gpui_kit::{
     },
 };
 
-use crate::app::root::{AppView::Welcome, AppViewChangeEvent, RootView};
+use crate::app::root::{AppView::Welcome, AppViewChangeEvent};
+use crate::features::simulation::view::{SimStateChangeEvent, SimulationView};
+use crate::simulation::model::SimState;
 
-pub fn simulation_panel(cx: &mut Context<RootView>) -> impl IntoElement {
+pub fn simulation_panel(cx: &mut Context<SimulationView>) -> impl IntoElement {
     let simulation_time_s = 15.5;
 
     div()
@@ -35,8 +37,12 @@ pub fn simulation_panel(cx: &mut Context<RootView>) -> impl IntoElement {
                         .accessibility_label("Back to welcome screen")
                         .tooltip("Back to welcome screen")
                         .cursor_pointer()
-                        .on_click(cx.listener(|_, _, _, cx| {
-                            cx.emit(AppViewChangeEvent { view: Welcome });
+                        .on_click(cx.listener(|simulation_view, _, _, cx| {
+                            if let Some(root_strong) = simulation_view.root_weak.upgrade() {
+                                root_strong.update(cx, |_, root_cx| {
+                                    root_cx.emit(AppViewChangeEvent { view: Welcome });
+                                });
+                            }
                         })),
                 )
                 .child(Label::new("Simulation").text_lg()),
@@ -57,7 +63,12 @@ pub fn simulation_panel(cx: &mut Context<RootView>) -> impl IntoElement {
                         .icon(IconName::Play)
                         .label("Start")
                         .tooltip("Start simulation")
-                        .cursor_pointer(),
+                        .cursor_pointer()
+                        .on_click(cx.listener(|_, _, _, cx| {
+                            cx.emit(SimStateChangeEvent {
+                                state: SimState::Running,
+                            });
+                        })),
                 )
                 .child(
                     Button::new("pause-simulation")
@@ -65,7 +76,12 @@ pub fn simulation_panel(cx: &mut Context<RootView>) -> impl IntoElement {
                         .icon(IconName::Pause)
                         .label("Pause")
                         .tooltip("Pause simulation")
-                        .cursor_pointer(),
+                        .cursor_pointer()
+                        .on_click(cx.listener(|_, _, _, cx| {
+                            cx.emit(SimStateChangeEvent {
+                                state: SimState::Paused,
+                            });
+                        })),
                 ),
         )
 }
