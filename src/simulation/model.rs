@@ -2,25 +2,25 @@ use glam::Vec2;
 use gpui_kit::private::rand;
 
 #[derive(Copy, Clone)]
-pub enum SimState {
+pub enum SimActive {
     Paused,
     Reset,
     Running,
 }
 
 #[allow(dead_code)]
-pub struct Simulation {
+pub struct SimState {
     pub agents: Vec<Agent>,
     pub dt: f32,
     pub elapsed: f32,
-    pub state: SimState,
+    pub active: SimActive,
 }
 
-impl Simulation {
-    pub fn random() -> Simulation {
+impl SimState {
+    pub fn random() -> SimState {
         let len = rand::random::<i32>() % 64 + 1;
 
-        Simulation {
+        SimState {
             agents: (1..len)
                 .map(|_| Agent {
                     position: Vec2 {
@@ -32,7 +32,7 @@ impl Simulation {
                 .collect(),
             dt: 0.1,
             elapsed: 0.0,
-            state: SimState::Reset,
+            active: SimActive::Reset,
         }
     }
 }

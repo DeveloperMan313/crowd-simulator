@@ -10,8 +10,8 @@ use gpui_kit::{
 };
 
 use crate::app::root::{AppView::Welcome, AppViewChangeEvent};
-use crate::features::simulation::view::{SimStateChangeEvent, SimulationView};
-use crate::simulation::model::SimState;
+use crate::features::simulation::view::{SimActiveChangeEvent, SimulationView};
+use crate::simulation::model::SimActive;
 
 pub fn simulation_panel(cx: &mut Context<SimulationView>) -> impl IntoElement {
     let simulation_time_s = 15.5;
@@ -65,8 +65,8 @@ pub fn simulation_panel(cx: &mut Context<SimulationView>) -> impl IntoElement {
                         .tooltip("Start simulation")
                         .cursor_pointer()
                         .on_click(cx.listener(|_, _, _, cx| {
-                            cx.emit(SimStateChangeEvent {
-                                state: SimState::Running,
+                            cx.emit(SimActiveChangeEvent {
+                                active: SimActive::Running,
                             });
                         })),
                 )
@@ -78,8 +78,8 @@ pub fn simulation_panel(cx: &mut Context<SimulationView>) -> impl IntoElement {
                         .tooltip("Pause simulation")
                         .cursor_pointer()
                         .on_click(cx.listener(|_, _, _, cx| {
-                            cx.emit(SimStateChangeEvent {
-                                state: SimState::Paused,
+                            cx.emit(SimActiveChangeEvent {
+                                active: SimActive::Paused,
                             });
                         })),
                 ),
