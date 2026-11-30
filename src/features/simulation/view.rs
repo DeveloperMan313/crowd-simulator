@@ -10,11 +10,15 @@ use crate::{
     features::simulation::components::{
         simulation_panel::simulation_panel, simulation_viewport::simulation_viewport,
     },
-    simulation::{
-        r#loop::run_simulation_loop,
-        model::{SimActive, SimState},
-    },
+    simulation::{r#loop::run_simulation_loop, model::SimState},
 };
+
+#[derive(Copy, Clone)]
+pub enum SimActive {
+    Paused,
+    Reset,
+    Running,
+}
 
 pub struct SimActiveChangeEvent {
     pub active: SimActive,
@@ -23,7 +27,7 @@ pub struct SimActiveChangeEvent {
 pub struct SimulationView {
     pub root_weak: WeakEntity<RootView>,
     sim_state: SimState,
-    sim_task: Option<Task<()>>,
+    sim_active: SimActive,
     stop_flag: Arc<AtomicBool>,
     _sim_active_subscription: Subscription,
     _release_subscription: Subscription,
@@ -35,8 +39,8 @@ impl SimulationView {
     pub fn new(cx: &mut Context<SimulationView>, root_weak: WeakEntity<RootView>) -> Self {
         let sim_active_subscription =
             cx.subscribe_self::<SimActiveChangeEvent>(|this, event, cx| {
-                this.sim_state.active = event.active;
-                match this.sim_state.active {
+                this.sim_active = event.active;
+                match this.sim_active {
                     SimActive::Paused => this.stop_simulation(),
                     SimActive::Reset => this.reset_simulation(),
                     SimActive::Running => this.start_simulation(cx),
@@ -51,7 +55,7 @@ impl SimulationView {
         Self {
             root_weak,
             sim_state: SimState::random(),
-            sim_task: None,
+            sim_active: SimActive::Reset,
             stop_flag: Arc::new(AtomicBool::new(false)),
             _sim_active_subscription: sim_active_subscription,
             _release_subscription: release_subscription,
@@ -65,16 +69,26 @@ impl SimulationView {
         let flag_for_loop = stop_flag.clone();
         self.stop_flag = stop_flag;
 
-        let task = cx.background_spawn(async move {
-            run_simulation_loop(flag_for_loop);
-        });
+        let sim_state_for_loop = self.sim_state.clone();
 
-        self.sim_task = Some(task);
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(
+                    async move { run_simulation_loop(sim_state_for_loop, flag_for_loop) },
+                )
+                .await;
+
+            this.update(cx, |state, cx| {
+                state.sim_state = result;
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
     }
 
     fn stop_simulation(&mut self) {
         self.stop_flag.store(true, Ordering::Relaxed);
-        self.sim_task = None;
     }
 
     fn reset_simulation(&mut self) {

@@ -1,24 +1,20 @@
-use glam::Vec2;
-use gpui_kit::private::rand;
+use std::thread;
 
-#[derive(Copy, Clone)]
-pub enum SimActive {
-    Paused,
-    Reset,
-    Running,
-}
+use glam::Vec2;
+use gpui_kit::private::rand::{self, Rng};
 
 #[allow(dead_code)]
+#[derive(Clone)]
 pub struct SimState {
     pub agents: Vec<Agent>,
-    pub dt: f32,
     pub elapsed: f32,
-    pub active: SimActive,
+    pub dt: f32,
+    pub num_threads: usize,
 }
 
 impl SimState {
     pub fn random() -> SimState {
-        let len = rand::random::<i32>() % 64 + 1;
+        let len: usize = rand::rng().random_range(1..10);
 
         SimState {
             agents: (1..len)
@@ -30,15 +26,18 @@ impl SimState {
                     max_speed: rand::random::<f32>() % 10.0 + 2.0,
                 })
                 .collect(),
-            dt: 0.1,
             elapsed: 0.0,
-            active: SimActive::Reset,
+            dt: 0.01,
+            num_threads: thread::available_parallelism()
+                .map(|n| n.get())
+                .unwrap_or(1),
         }
     }
 }
 
 #[allow(dead_code)]
+#[derive(Clone)]
 pub struct Agent {
-    position: Vec2,
-    max_speed: f32,
+    pub position: Vec2,
+    pub max_speed: f32,
 }

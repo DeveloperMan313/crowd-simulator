@@ -10,8 +10,7 @@ use gpui_kit::{
 };
 
 use crate::app::root::{AppView::Welcome, AppViewChangeEvent};
-use crate::features::simulation::view::{SimActiveChangeEvent, SimulationView};
-use crate::simulation::model::SimActive;
+use crate::features::simulation::view::{SimActive, SimActiveChangeEvent, SimulationView};
 
 pub fn simulation_panel(cx: &mut Context<SimulationView>) -> impl IntoElement {
     let simulation_time_s = 15.5;
