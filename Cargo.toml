@@ -6,3 +6,4 @@ edition = "2024"
 [dependencies]
 glam = "0.34.3"
 gpui-kit = { version = "0.9.1", features = ["gpui-fast"] }
+smol = "2.0.2"
