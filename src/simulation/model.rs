@@ -15,16 +15,19 @@ pub struct SimState {
 
 impl SimState {
     pub fn random() -> SimState {
-        let len: usize = rand::rng().random_range(1..10);
+        let mut rng = rand::rng();
+
+        let len: usize = rng.random_range(1..10);
 
         SimState {
             agents: (0..len)
                 .map(|_| Agent {
                     position: Vec2 {
-                        x: rand::random::<f32>() % 100.0,
-                        y: rand::random::<f32>() % 100.0,
+                        x: rng.random_range(0.0..100.0),
+                        y: rng.random_range(0.0..100.0),
                     },
-                    max_speed: rand::random::<f32>() % 10.0 + 2.0,
+                    max_speed: rng.random_range(2.0..12.0),
+                    radius: rng.random_range(0.20..0.35),
                 })
                 .collect(),
             iteration: 0,
@@ -42,4 +45,5 @@ impl SimState {
 pub struct Agent {
     pub position: Vec2,
     pub max_speed: f32,
+    pub radius: f32,
 }

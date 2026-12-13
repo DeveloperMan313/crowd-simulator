@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
-use glam::Vec2;
-use gpui_kit::{component::label::Label, *};
+use gpui_kit::*;
 
 use crate::{
     features::simulation::view::{SimStateChangeEvent, SimulationView},
@@ -40,19 +39,33 @@ impl SimulationViewport {
 
 impl Render for SimulationViewport {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        let avg_pos = self
-            .sim_state_cache
-            .agents
-            .iter()
-            .map(|a| a.position)
-            .sum::<Vec2>()
-            / (self.sim_state_cache.agents.len() as f32);
+        let sim_state_cache = self.sim_state_cache.clone();
+        let scale = 10;
 
-        div()
-            .size_full()
-            .flex()
-            .justify_center()
-            .items_center()
-            .child(Label::new(format!("Median position: {}", avg_pos)).text_lg())
+        canvas(
+            move |bounds, _, _| (bounds, sim_state_cache, scale),
+            |_, (bounds, sim_state_cache, scale), window, _| {
+                for agent in sim_state_cache.agents.iter() {
+                    let scaled_radius = px(agent.radius) * scale;
+                    let center = point(
+                        bounds.origin.x + px(agent.position.x) * scale,
+                        bounds.origin.y + px(agent.position.y) * scale,
+                    );
+                    let radii = point(scaled_radius, scaled_radius);
+                    let left = center - point(scaled_radius, px(0.0));
+                    let right = center + point(scaled_radius, px(0.0));
+                    let mut circle = PathBuilder::fill();
+                    circle.move_to(left);
+                    circle.arc_to(radii, px(0.0), false, true, right);
+                    circle.arc_to(radii, px(0.0), false, true, left);
+                    if let Ok(circle) = circle.build() {
+                        window.with_content_mask(Some(ContentMask { bounds }), |window| {
+                            window.paint_path(circle, rgb(0x3b82f6));
+                        });
+                    }
+                }
+            },
+        )
+        .size_full()
     }
 }
